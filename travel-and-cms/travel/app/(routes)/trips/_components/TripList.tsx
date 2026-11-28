@@ -1,9 +1,23 @@
 "use client";
-import type { Hotel } from "@prisma/client";
-import React, { Suspense, useEffect, useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import React, { Suspense, useEffect, useMemo } from "react";
 import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { Clock, MapPin } from "lucide-react";
+
+import { packages } from "@/constans";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -11,80 +25,67 @@ import {
   FieldLabel,
   FieldSet,
 } from "@/components/ui/field";
-
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { useRouter, useSearchParams } from "next/navigation";
 
 const filterSchema = z.object({
-  rating: z.string().optional(),
+  search: z.string().optional(),
   priceMin: z.string().optional(),
   priceMax: z.string().optional(),
 });
 
 type FilterValues = z.infer<typeof filterSchema>;
 
-const TripListContent = () => {
-  const [hotels, setHotels] = useState<Hotel[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+// "$1,200" -> 1200
+const parsePrice = (price: string) =>
+  Number(price.replace(/[^0-9.]/g, "")) || 0;
 
+const TripListContent = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const form = useForm<FilterValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: {
-      rating: "",
+      search: "",
       priceMin: "",
       priceMax: "",
     },
   });
 
-  const fetchHotels = (filters: FilterValues = {}) => {
-    setLoading(true);
-    setError(false);
-    let url = "/api/hotels";
-    const params = new URLSearchParams();
+  const search = searchParams.get("search") || "";
+  const priceMin = searchParams.get("priceMin") || "";
+  const priceMax = searchParams.get("priceMax") || "";
 
-    if (filters.rating) params.append("rating", filters.rating);
-    if (filters.priceMin) params.append("priceMin", filters.priceMin);
-    if (filters.priceMax) params.append("priceMax", filters.priceMax);
-
-    url += "?" + params.toString();
-
-    fetch(url)
-      .then((res) => res.json())
-      .then((data) => {
-        setHotels(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.log(err);
-        setError(true);
-        setLoading(false);
-      });
-  };
-
+  // URL değişince formu senkronize et
   useEffect(() => {
-    const filters: FilterValues = {
-      rating: searchParams.get("rating") || "",
-      priceMin: searchParams.get("priceMin") || "",
-      priceMax: searchParams.get("priceMax") || "",
-    };
-
-    form.reset(filters);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchHotels(filters);
+    form.reset({ search, priceMin, priceMax });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [search, priceMin, priceMax]);
+
+  // URL'deki filtrelere göre paketleri filtrele
+  const filteredPackages = useMemo(() => {
+    const searchItem = search.trim().toLowerCase();
+
+    return packages.filter((pkg) => {
+      const price = parsePrice(pkg.price);
+
+      if (
+        searchItem &&
+        !pkg.title.toLowerCase().includes(searchItem) &&
+        !pkg.location.toLowerCase().includes(searchItem)
+      ) {
+        return false;
+      }
+      if (priceMin && price < Number(priceMin)) return false;
+      if (priceMax && price > Number(priceMax)) return false;
+
+      return true;
+    });
+  }, [search, priceMin, priceMax]);
 
   function onSubmit(values: FilterValues) {
     const params = new URLSearchParams();
-    if (values.rating) params.set("rating", values.rating);
+    if (values.search) params.set("search", values.search);
     if (values.priceMin) params.set("priceMin", values.priceMin);
     if (values.priceMax) params.set("priceMax", values.priceMax);
 
@@ -93,26 +94,25 @@ const TripListContent = () => {
 
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">Hotels UseSearchParams</h1>
+      <h1 className="text-2xl font-bold mb-4">Tour Packages</h1>
 
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-4"
+        className="mb-4 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end"
       >
         <FieldSet className="contents">
           <FieldGroup className="contents">
-            {/* RATING */}
+            {/* SEARCH */}
             <Field>
-              <FieldLabel>Rating</FieldLabel>
+              <FieldLabel>Search</FieldLabel>
               <Input
-                type="number"
-                step="0.1"
-                placeholder="e.g. 4.5"
-                {...form.register("rating")}
+                type="text"
+                placeholder="Title or location"
+                {...form.register("search")}
               />
-              {form.formState.errors.rating && (
+              {form.formState.errors.search && (
                 <FieldDescription>
-                  {form.formState.errors.rating.message}
+                  {form.formState.errors.search.message}
                 </FieldDescription>
               )}
             </Field>
@@ -152,66 +152,72 @@ const TripListContent = () => {
         <Button type="submit">Filtrele</Button>
       </form>
 
-      {loading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-72 w-full rounded-lg" />
-          ))}
-        </div>
-      )}
-      {error && (
-        <div className="text-center text-red-500 font-semibold">
-          Something went wrong
-        </div>
-      )}
-
-      {!loading && !error && hotels.length === 0 && (
+      {filteredPackages.length === 0 && (
         <div className="text-center text-blue-500 font-semibold">
-          No Hotels Found.
+          No Packages Found.
         </div>
       )}
 
-      {!loading && !error && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {hotels.map((hotel) => (
-            <Card key={hotel.id} className="shadow-md">
-              <CardHeader>
-                {hotel.photos[0] ? (
-                  <Image
-                    src={hotel.photos[0]}
-                    alt={hotel.name}
-                    className="w-full h-48 object-cover rounded"
-                    width={1000}
-                    height={1000}
-                  />
-                ) : (
-                  <div className="w-full h-48 rounded bg-gray-200 flex items-center justify-center text-gray-500">
-                    Fotoğraf yok
-                  </div>
-                )}
-                <CardTitle>{hotel.rating}*</CardTitle>
-                <CardTitle className="text-lg font-semibold mt-2">
-                  {hotel.name}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-700">{hotel.description}</p>
-                <p className="text-sm text-gray-500">{hotel.location}</p>
-                <p className="text-lg font-bold">
-                  ${hotel.pricePerNight} / Night
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredPackages.map((pkg, index) => (
+          <Card key={index} className="shadow-lg">
+            <CardHeader className="relative">
+              <Image
+                width={500}
+                height={500}
+                src={pkg.image}
+                alt={pkg.title}
+                className="w-full h-48 object-cover rounded-t-lg"
+              />
+              {pkg.discount ? (
+                <Badge className="absolute top-1 left-5 bg-orange-500 text-white text-sm px-2">
+                  {pkg.discount}
+                </Badge>
+              ) : null}
+            </CardHeader>
+
+            <CardContent>
+              <CardTitle className="text-xl min-h-16">{pkg.title}</CardTitle>
+
+              <CardDescription className="flex items-center text-sm text-gray-500 mt-2">
+                <MapPin className="w-4 h-4 mr-2" /> {pkg.location}
+              </CardDescription>
+
+              <CardDescription className="flex items-center text-sm text-gray-500 mt-2">
+                <Clock className="w-4 h-4 mr-2" /> {pkg.duration}
+              </CardDescription>
+
+              <div className="flex justify-between items-center mt-4">
+                <div>
+                  <span className="text-orange-500 font-bold text-xl">
+                    {pkg.price}
+                  </span>
+                  {pkg.oldPrice && (
+                    <span className="text-gray-400 line-through ml-2">
+                      {pkg.oldPrice}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+
+            <CardFooter>
+              <Button className="w-full bg-orange-500 hover:bg-orange-600">
+                View Details
+              </Button>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 };
 
 const TripList = () => {
   return (
-    <Suspense fallback={<div className="container mx-auto p-4">Yükleniyor...</div>}>
+    <Suspense
+      fallback={<div className="container mx-auto p-4">Yükleniyor...</div>}
+    >
       <TripListContent />
     </Suspense>
   );
