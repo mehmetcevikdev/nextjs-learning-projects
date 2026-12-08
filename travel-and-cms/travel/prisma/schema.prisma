@@ -43,3 +43,16 @@ model Room {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+model Car {
+  id           String @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  brand        String
+  category     String   // Economy, Compact, Sedan, SUV, Luxury, Electric, Van
+  image        String
+  seats        Int
+  transmission String   // Manual, Automatic
+  fuel         String   // Petrol, Diesel, Hybrid, Electric
+  rating       Float
+  pricePerDay  Int
+}

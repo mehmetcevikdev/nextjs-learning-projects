@@ -60,7 +60,7 @@ const Footer = () => {
         </div>
 
         <div className="lg:col-span-2 mt-16">
-          <h4 className="text-xl font-bold mb-4">Instagram</h4>
+          <h4 className="text-xl font-bold mb-4">Trip Pictures</h4>
           <div className="grid grid-cols-6 gap-2">
             {instagramImages.map((src, index) => (
               <Image

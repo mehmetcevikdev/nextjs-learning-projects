@@ -1,9 +1,12 @@
-import React from 'react'
+import { Suspense } from "react";
+import RentacarList from "./_components/RentacarList";
 
-const Rentacar = () => {
+export default function Page() {
   return (
-    <div>Rentacar</div>
-  )
+    <Suspense
+      fallback={<div className="container mx-auto p-4">Yükleniyor...</div>}
+    >
+      <RentacarList />
+    </Suspense>
+  );
 }
-
-export default Rentacar
