@@ -80,9 +80,12 @@ const Header = () => {
 
             <MobileMenu />
 
-            <div className="p-3 bg-sky-400 cursor-pointer text-white rounded-full">
+            <Link
+              href="/login"
+              className="p-3 bg-sky-400 cursor-pointer text-white rounded-full"
+            >
               <User />
-            </div>
+            </Link>
           </div>
         </div>
       </div>
