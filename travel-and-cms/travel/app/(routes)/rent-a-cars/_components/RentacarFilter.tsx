@@ -17,7 +17,15 @@ const filterSchema = z.object({
 
 export type FilterValues = z.infer<typeof filterSchema>;
 
-const categories = ["Economy", "Compact", "Sedan", "SUV", "Luxury", "Electric", "Van"];
+const categories = [
+  "Economy",
+  "Compact",
+  "Sedan",
+  "SUV",
+  "Luxury",
+  "Electric",
+  "Van",
+];
 
 const RentacarFilter = () => {
   const searchParams = useSearchParams();
@@ -65,17 +73,27 @@ const RentacarFilter = () => {
 
           <Field>
             <FieldLabel>Price Min ($/day)</FieldLabel>
-            <Input type="number" placeholder="Min" {...form.register("priceMin")} />
+            <Input
+              type="number"
+              placeholder="Min"
+              {...form.register("priceMin")}
+            />
           </Field>
 
           <Field>
             <FieldLabel>Price Max ($/day)</FieldLabel>
-            <Input type="number" placeholder="Max" {...form.register("priceMax")} />
+            <Input
+              type="number"
+              placeholder="Max"
+              {...form.register("priceMax")}
+            />
           </Field>
         </FieldGroup>
       </FieldSet>
 
-      <Button type="submit">Filtrele</Button>
+      <Button type="submit" className="self-end mb-1">
+        Filtrele
+      </Button>
     </form>
   );
 };
