@@ -1,5 +1,5 @@
 "use client";
-import { MessageCircle, Phone, User } from "lucide-react";
+import { MessageCircle, Phone, User, UserPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
@@ -8,6 +8,7 @@ import MobileMenu from "./MobileMenu";
 import { navigationLinks } from "@/constans";
 import SearchPage from "./SearchPage";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 const Header = () => {
   const pathname = usePathname();
@@ -17,6 +18,8 @@ const Header = () => {
     { href: "#", icon: <FaXTwitter size={16} /> },
     { href: "#", icon: <FaInstagram size={16} /> },
   ];
+
+  const { data: session, status } = useSession();
 
   return (
     <header className="bg-black text-white">
@@ -80,12 +83,21 @@ const Header = () => {
 
             <MobileMenu />
 
-            <Link
-              href="/login"
-              className="p-3 bg-sky-400 cursor-pointer text-white rounded-full"
-            >
-              <User />
-            </Link>
+            {session ? (
+              <Link
+                href="/profile"
+                className="p-3 bg-red-400 cursor-pointer text-white rounded-full"
+              >
+                <UserPlus />
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="p-3 bg-sky-400 cursor-pointer text-white rounded-full"
+              >
+                <User />
+              </Link>
+            )}
           </div>
         </div>
       </div>

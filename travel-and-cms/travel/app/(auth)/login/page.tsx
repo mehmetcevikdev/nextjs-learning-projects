@@ -19,6 +19,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 
 const loginSchema = z.object({
   email: z
@@ -42,7 +43,21 @@ const LoginPage = () => {
     },
   });
 
-  const onSubmit = async (data: LoginFormValues) => { console.log(data);
+  const onSubmit = async (data: LoginFormValues) => {
+    setError("");
+
+    const response = await signIn("credentials", {
+      email: data.email,
+      password: data.password,
+      redirect: false,
+    });
+
+    if (response?.error) {
+      setError("Invalid email or password");
+      console.log(response)
+    } else {
+      router.push("/");
+    }
   };
 
   return (
@@ -67,7 +82,6 @@ const LoginPage = () => {
                   placeholder="maxleiter@example.com"
                   {...form.register("email")}
                 />
-                
               </Field>
               <Field data-invalid={!!form.formState.errors.password}>
                 <FieldLabel htmlFor="password">Password</FieldLabel>
@@ -77,10 +91,8 @@ const LoginPage = () => {
                   id="password"
                   type="password"
                   placeholder="••••••••"
-                  {...form.register("email")}
+                  {...form.register("password")}
                 />
-
-                
               </Field>
             </FieldGroup>
           </FieldSet>
